@@ -1,0 +1,19 @@
+# Example crontab for the three memory jobs. Install with: crontab -e
+# Times are the machine's local time. Replace the two paths, then pick your agent.
+#
+# 1. Make sure cron can find your tools. Run `command -v claude git python3` in a terminal and
+#    add each folder it prints to PATH below.
+# 2. MEMORY_PUSH=1 opts in to pushing after each job. Remove it to keep everything local.
+# 3. Agent CLIs must already be logged in as this user (run the CLI once by hand to check).
+
+PATH=/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin:/home/YOU/.local/bin
+MEMORY_HOME=/home/YOU/my-memory
+MEMORY_AGENT=claude
+MEMORY_PUSH=1
+
+# Every machine where you use agents: archive sessions, nightly at 02:30. No LLM involved.
+30 2 * * *  sh $MEMORY_HOME/scripts/run-job.sh transcripts >> $MEMORY_HOME/digests/cron.log 2>&1
+
+# ONE machine only: the nightly sweep at 03:00, then the weekly cleanup on Sundays at 04:00.
+0 3 * * *   sh $MEMORY_HOME/scripts/run-job.sh sweep      >> $MEMORY_HOME/digests/cron.log 2>&1
+0 4 * * 0   sh $MEMORY_HOME/scripts/run-job.sh cleanup    >> $MEMORY_HOME/digests/cron.log 2>&1

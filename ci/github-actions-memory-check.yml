@@ -1,0 +1,21 @@
+# Optional. Copy to .github/workflows/check.yml in YOUR private memory repo.
+# It validates the store on every push. It needs no secrets and runs no LLM.
+# If you encrypt with git-crypt, the runner has no key, so it checks the plain files and
+# reports the encrypted ones as locked, which is the intended behaviour.
+name: check
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays, to catch a store that was edited by hand
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 memory.py check
+      - run: python3 transcripts.py check
+        if: hashFiles('transcripts/**') != ''

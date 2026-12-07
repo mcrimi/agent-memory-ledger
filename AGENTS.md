@@ -25,7 +25,7 @@ Before you rely on a record:
 
 ## Who writes
 
-The nightly sweep is the default writer. It reads the day's chats and stores durable facts (`prompts/dream-sweep.md`). Every other agent is read-only, even when the owner mentions a durable fact in passing: the sweep will catch it. Write only when the owner explicitly asks you to save or correct something.
+The nightly sweep is the default writer. It reads the day's chats and stores durable facts (`prompts/dream-sweep.md`). A weekly cleanup (`prompts/cleanup.md`) tidies the store, and a transcript job archives chats. They run one at a time under a lock (`docs/SCHEDULING.md`). Every other agent is read-only, even when the owner mentions a durable fact in passing: the sweep will catch it. Write only when the owner explicitly asks you to save or correct something.
 
 ## What goes in
 

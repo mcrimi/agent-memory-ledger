@@ -9,7 +9,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Python 3.8+" src="https://img.shields.io/badge/python-3.8%2B-3776ab.svg">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen.svg">
-  <a href="#tests"><img alt="Tests: 28 passing" src="https://img.shields.io/badge/tests-28%20passing-brightgreen.svg"></a>
+  <a href="#tests"><img alt="Tests: 37 passing" src="https://img.shields.io/badge/tests-37%20passing-brightgreen.svg"></a>
 </p>
 
 Your AI agents forget you between chats, and each one remembers different things. This template gives all of them one shared memory: a private GitHub repository of small text files, one fact per file, each saying who said it and when. Any agent that can run a command can read it, and you can read it too.
@@ -143,6 +143,26 @@ I use more than one AI agent, and none of them shared what they learned about me
 | Setup | Minutes | None | A service to deploy and run |
 | Finds paraphrases | With the optional extra | Yes | Yes |
 
+## Recommended scheduled jobs
+
+Three jobs keep the memory alive without you. Chats get archived every night, one agent turns them into records right after, and the store gets tidied once a week.
+
+```mermaid
+timeline
+    title One night, one week
+    02h30 : Transcripts on every machine : commit, push if you opt in
+    03h00 : Nightly sweep on one machine : writes records and a digest
+    Sunday 04h00 : Weekly cleanup : prunes, merges, flags conflicts
+```
+
+| Job | Runs | Writes | Needs an LLM |
+|---|---|---|---|
+| Transcripts | Nightly, before the sweep | `transcripts/` | No |
+| Nightly sweep | Nightly | `memories/`, a local digest | Yes |
+| Weekly cleanup | Weekly | `memories/`, a local digest | Yes |
+
+`scripts/run-job.sh` runs each one with a lock, so two jobs never write at once. Jobs commit. They push only if you set `MEMORY_PUSH=1`, and never force. Copy-paste setup for cron, launchd, Claude Code, Codex, Gemini CLI and assistant schedulers is in [docs/SCHEDULING.md](docs/SCHEDULING.md).
+
 ## Try the demo
 
 A fictional store ships in [examples/demo](examples/demo) with every state a topic can be in:
@@ -191,9 +211,9 @@ A small multilingual model runs on your machine, and its ranking is fused with t
 </details>
 
 <details>
-<summary><b>The nightly sweep and cleanup</b></summary>
+<summary><b>The nightly sweep, weekly cleanup and transcript archive</b></summary>
 
-Schedule [prompts/dream-sweep.md](prompts/dream-sweep.md) once a day in an agent that can read your other agents' chats. It stores only durable facts, commits them in one neutral commit, and leaves a short digest. Zero records is a good night. [prompts/cleanup.md](prompts/cleanup.md) proposes merges and retirements from time to time, and writes only what you approve.
+[prompts/dream-sweep.md](prompts/dream-sweep.md) archives the day's full transcripts first, then stores only durable facts that cite them, in one neutral commit, and leaves a short digest. Zero records is a good night. [prompts/cleanup.md](prompts/cleanup.md) fills summaries and aliases, retires duplicates and one-offs, and flags conflicts. In its default mode it applies the safe changes and proposes the rest. [prompts/transcripts-push.md](prompts/transcripts-push.md) is the transcript job as a prompt. Scheduling: [docs/SCHEDULING.md](docs/SCHEDULING.md).
 
 </details>
 
@@ -236,13 +256,15 @@ install.sh                 links the skill for your agents, optional hooks
 actors/                    one JSON per person, agent or document
 memories/                  instructions/ preferences/ career/ projects/ identity/
 skills/personal-memory/    SKILL.md and the mem wrapper
-prompts/                   setup, nightly sweep, cleanup
+prompts/                   setup, nightly sweep, weekly cleanup, transcript archive
 hooks/                     session-start and per-prompt hooks
 scripts/encrypt.sh         opt-in git-crypt setup
+scripts/run-job.sh         runs a scheduled job with a lock, optional push
+scripts/schedule-example.crontab  a ready crontab
 examples/demo/             a fictional store to try things on
-docs/                      why, format, CLI, encryption, semantic search
+docs/                      why, format, CLI, encryption, semantic search, scheduling
 tests/                     python3 -m unittest discover tests
-ci/                        GitHub Actions workflow, ready to enable
+ci/                        GitHub Actions workflows, ready to enable
 ```
 
 </details>
