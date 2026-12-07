@@ -39,7 +39,7 @@ if [ -z "$here" ] || [ ! -f "$here/memory.py" ]; then
     repo=$1; shift
     dest="${MEMORY_HOME:-$HOME/$(basename "$repo" .git)}"
     if [ ! -d "$dest" ]; then
-      if command -v gh >/dev/null 2>&1; then gh repo clone "$repo" "$dest" -- -q
+      if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then gh repo clone "$repo" "$dest" -- -q
       else git clone -q "https://github.com/$repo.git" "$dest"; fi
     fi
   fi
