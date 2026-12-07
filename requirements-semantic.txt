@@ -1,0 +1,3 @@
+# Optional. Only for `mem search --semantic` and `mem recall --semantic`.
+# The core CLI needs nothing beyond Python 3.8+.
+fastembed>=0.4

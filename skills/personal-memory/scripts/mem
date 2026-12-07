@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Run the memory CLI from anywhere.
+
+    mem context | search WORDS | read CATEGORY/KEY | add ... | check | ...
+    mem transcripts ...    runs transcripts.py (archived agent chats)
+
+The checkout is $MEMORY_HOME when set. Otherwise it is the repository that contains this
+skill, found by resolving the symlink that install.sh created.
+"""
+import os
+import sys
+from pathlib import Path
+
+home = os.environ.get("MEMORY_HOME")
+root = Path(home).expanduser() if home else Path(__file__).resolve().parents[3]
+args = sys.argv[1:]
+script = root / "memory.py"
+if args[:1] == ["transcripts"]:
+    script, args = root / "transcripts.py", args[1:]
+if not script.is_file():
+    sys.exit(f"mem: no {script.name} in {root}. Set MEMORY_HOME to your memory checkout, "
+             "or rerun install.sh so the skill is a symlink into the repository.")
+os.execv(sys.executable, [sys.executable, str(script), *args])
