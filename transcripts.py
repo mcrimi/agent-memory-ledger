@@ -340,11 +340,21 @@ def all_sessions():
             continue
 
 
+def safe_read_meta(path):
+    """Read metadata from a transcript file, returning None if the file is unreadable."""
+    try:
+        return read_meta(path)
+    except (ValueError, OSError) as exc:
+        print(f"skip {path}: {exc}", file=sys.stderr)
+        return None
+
+
 def store(s, uploader, host, dry_run=False):
     meta, text = render(s, uploader, host)
     day = (meta["started"] or "0000-00-00")[:10]
     path = STORE / s.agent / day[:7] / f"{day}--{slugify(meta['title'])}--{short_id(s.id)}.md"
-    old = [p for p in STORE.glob(f"{s.agent}/*/*--{short_id(s.id)}.md") if read_meta(p).get("id") == s.id]
+    old = [p for p in STORE.glob(f"{s.agent}/*/*--{short_id(s.id)}.md")
+           if (m := safe_read_meta(p)) and m.get("id") == s.id]
     if old and old[0].read_text(encoding="utf-8").split("\n---\n", 1)[-1] == text.split("\n---\n", 1)[-1]:
         return "unchanged", old[0], len(text)
     if not dry_run:

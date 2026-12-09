@@ -65,3 +65,31 @@ class Transcripts(StoreCase):
         src = self.write("c.jsonl", [{"role": "user", "text": "hi"}])
         result = self.run_cli("add", str(src), "--agent", "x", "--uploader", "ghost", script="transcripts.py")
         self.assertIn("Unregistered uploader", result.stderr)
+
+    def test_unreadable_stored_transcript_does_not_abort_add(self):
+        # First, add a valid transcript with a specific session ID
+        src = self.write("valid.jsonl", [
+            {"meta": {"id": "session123abc"}},
+            {"role": "user", "text": "First message", "ts": "2026-12-04T10:00:00Z"},
+        ])
+        out = self.run_ok("add", str(src), "--agent", "test-agent", "--uploader", "bot", script="transcripts.py")
+        self.assertIn("added", out)
+
+        # Create an unreadable file with the same short ID suffix (last 10 chars: "sion123abc")
+        # This simulates a git-crypt locked file or a file with no header
+        transcripts_dir = self.root / "transcripts" / "test-agent"
+        unreadable = next(transcripts_dir.rglob("*.md")).parent / "2026-12-04--broken--sion123abc.md"
+        unreadable.write_text("This file has no valid header and will cause read_meta to fail\n")
+
+        # Now try to add another transcript with the same session ID
+        # This should skip the unreadable file and complete successfully
+        src2 = self.write("updated.jsonl", [
+            {"meta": {"id": "session123abc"}},
+            {"role": "user", "text": "First message", "ts": "2026-12-04T10:00:00Z"},
+            {"role": "assistant", "text": "Updated response"},
+        ])
+        result = self.run_cli("add", str(src2), "--agent", "test-agent", "--uploader", "bot", script="transcripts.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("updated", result.stdout)
+        self.assertIn("skip", result.stderr)
+        self.assertIn("broken", result.stderr)
